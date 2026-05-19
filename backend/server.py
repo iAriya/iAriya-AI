@@ -1,72 +1,192 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
+import asyncio
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
+
+import resend
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
+# MongoDB
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# Resend
+resend.api_key = os.environ.get('RESEND_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+RECIPIENT_EMAIL = os.environ.get('RECIPIENT_EMAIL', 'eventinfo@iariya.com')
 
-# Create a router with the /api prefix
+# LLM
+EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
+
+app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+
+# ---------- Models ----------
+class ContactSubmission(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
+    name: str
+    email: EmailStr
+    business_type: str
+    message: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
 
-# Add your routes to the router instead of directly to app
+class ContactCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    email: EmailStr
+    business_type: str = Field(min_length=1, max_length=120)
+    message: str = Field(min_length=1, max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=120)
+    message: str = Field(min_length=1, max_length=2000)
+
+
+class ChatResponse(BaseModel):
+    session_id: str
+    reply: str
+
+
+# ---------- Routes ----------
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "iAriya AI API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
+
+@api_router.get("/health")
+async def health():
+    return {"status": "ok", "service": "iariya-ai", "time": datetime.now(timezone.utc).isoformat()}
+
+
+def _build_email_html(payload: ContactCreate) -> str:
+    safe_msg = (payload.message or "").replace("\n", "<br/>")
+    return f"""
+    <table width="100%" cellpadding="0" cellspacing="0" style="font-family: Arial, sans-serif; background:#FAFAF9; padding:24px;">
+      <tr><td>
+        <table width="600" align="center" cellpadding="0" cellspacing="0" style="background:#FFFFFF; border:2px solid #1C1917; border-radius:16px; padding:24px;">
+          <tr><td>
+            <h1 style="margin:0 0 8px 0; color:#D6469B; font-size:24px;">New iAriya AI enquiry</h1>
+            <p style="margin:0 0 16px 0; color:#57534E; font-size:14px;">Submitted at {datetime.now(timezone.utc).strftime('%d %b %Y, %H:%M UTC')}</p>
+            <table cellpadding="6" cellspacing="0" style="width:100%; font-size:15px; color:#1C1917;">
+              <tr><td style="font-weight:bold; width:160px;">Name</td><td>{payload.name}</td></tr>
+              <tr><td style="font-weight:bold;">Email</td><td><a href="mailto:{payload.email}" style="color:#1FA9DE;">{payload.email}</a></td></tr>
+              <tr><td style="font-weight:bold;">Business type</td><td>{payload.business_type}</td></tr>
+              <tr><td style="font-weight:bold; vertical-align:top;">Message</td><td>{safe_msg}</td></tr>
+            </table>
+            <p style="margin-top:24px; font-size:12px; color:#57534E;">Sent via iariya.com contact form</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+    """
+
+
+@api_router.post("/contact", response_model=ContactSubmission)
+async def submit_contact(payload: ContactCreate):
+    submission = ContactSubmission(**payload.model_dump())
+    doc = submission.model_dump()
     doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    await db.contact_submissions.insert_one(doc)
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+    # Send email via Resend (non-blocking)
+    email_status = "skipped"
+    if resend.api_key:
+        try:
+            params = {
+                "from": SENDER_EMAIL,
+                "to": [RECIPIENT_EMAIL],
+                "reply_to": payload.email,
+                "subject": f"New enquiry from {payload.name} ({payload.business_type})",
+                "html": _build_email_html(payload),
+            }
+            result = await asyncio.to_thread(resend.Emails.send, params)
+            email_status = f"sent:{result.get('id', 'unknown')}"
+        except Exception as e:
+            logger.error(f"Resend send failed: {e}")
+            email_status = f"error:{str(e)[:120]}"
 
-# Include the router in the main app
+    logger.info(f"Contact submission {submission.id} — email {email_status}")
+    return submission
+
+
+@api_router.get("/contact", response_model=List[ContactSubmission])
+async def list_contacts():
+    rows = await db.contact_submissions.find({}, {"_id": 0}).sort("timestamp", -1).to_list(200)
+    for r in rows:
+        if isinstance(r.get('timestamp'), str):
+            try:
+                r['timestamp'] = datetime.fromisoformat(r['timestamp'])
+            except Exception:
+                r['timestamp'] = datetime.now(timezone.utc)
+    return rows
+
+
+SYSTEM_PROMPT = (
+    "You are Ariya, the friendly AI assistant for iAriya AI — a UK-based AI agency that builds AI assistants "
+    "and workflow automations for solo entrepreneurs and tradespeople (plumbers, electricians, gas engineers, "
+    "carpenters, roofers, painters & decorators, landscapers, mobile haircare, massage therapists, domestic cleaners, etc.). "
+    "Speak in plain UK English (specialising, optimise, colour). Be warm, brief, and ROI-focused. "
+    "Help visitors understand how AI can save them time (answering missed calls, booking jobs, sending quotes, chasing invoices). "
+    "Encourage them to book a free consultation by emailing eventinfo@iariya.com or filling the contact form. "
+    "Keep replies under 90 words unless asked for detail. Never invent prices — say 'packages start from a few hundred pounds, "
+    "tailored to your business' and offer a consultation."
+)
+
+
+@api_router.post("/chat", response_model=ChatResponse)
+async def chat(req: ChatRequest):
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=503, detail="LLM not configured")
+
+    try:
+        chat_client = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=req.session_id,
+            system_message=SYSTEM_PROMPT,
+        ).with_model("openai", "gpt-5.2")
+
+        reply_text = await chat_client.send_message(UserMessage(text=req.message))
+        if not isinstance(reply_text, str):
+            reply_text = str(reply_text)
+    except Exception as e:
+        logger.exception("LLM error")
+        raise HTTPException(status_code=500, detail=f"LLM error: {str(e)[:200]}")
+
+    # Persist messages
+    await db.chat_sessions.update_one(
+        {"session_id": req.session_id},
+        {
+            "$push": {"messages": {"$each": [
+                {"role": "user", "content": req.message, "ts": datetime.now(timezone.utc).isoformat()},
+                {"role": "assistant", "content": reply_text, "ts": datetime.now(timezone.utc).isoformat()},
+            ]}},
+            "$set": {"session_id": req.session_id, "updated_at": datetime.now(timezone.utc).isoformat()},
+        },
+        upsert=True,
+    )
+
+    return ChatResponse(session_id=req.session_id, reply=reply_text)
+
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -77,12 +197,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
