@@ -1,0 +1,165 @@
+{
+  "theme_and_archetype": {
+    "theme": "LIGHT",
+    "archetype": "6 (Vibrant Play) blended with 3 (Pastel & Soft - High Contrast Twist)",
+    "description": "Playful, vibrant, celebratory, and optimistic. Designed for small businesses and tradespeople (plumbers, electricians, etc.). It avoids generic 'dark AI tech' looks in favour of a friendly, approachable, and grounded 'Neo-brutalist light' aesthetic with high contrast and tactile surfaces."
+  },
+  "typography": {
+    "strategy": "The 'Creative Agency' combo: punchy, slightly neo-brutalist headings with clean, legible body text.",
+    "fonts": {
+      "headings": "Cabinet Grotesk",
+      "body": "Figtree"
+    },
+    "scale": {
+      "h1": "text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight",
+      "h2": "text-4xl sm:text-5xl font-extrabold tracking-tight",
+      "h3": "text-2xl sm:text-3xl font-bold",
+      "h4": "text-xl font-bold",
+      "body": "text-base sm:text-lg text-stone-700 leading-relaxed",
+      "overline": "uppercase text-sm font-bold tracking-[0.2em]"
+    },
+    "language": "UK English (e.g., specialising, optimise, colour) - plain-spoken, ROI-focused, no AI jargon."
+  },
+  "color_palette": {
+    "primary": {
+      "DEFAULT": "#D6469B",
+      "foreground": "#FFFFFF",
+      "description": "Vivid Magenta / Pink from logo"
+    },
+    "secondary": {
+      "DEFAULT": "#1FA9DE",
+      "foreground": "#FFFFFF",
+      "description": "Bright Blue from logo swoosh"
+    },
+    "accent": {
+      "DEFAULT": "#FFC10C",
+      "foreground": "#1C1917",
+      "description": "Sunny Yellow / Orange from confetti"
+    },
+    "background": {
+      "DEFAULT": "#FAFAF9",
+      "alt": "#FFFFFF",
+      "dark": "#1C1917"
+    },
+    "text": {
+      "DEFAULT": "#1C1917",
+      "muted": "#57534E"
+    },
+    "border": "#1C1917"
+  },
+  "surfaces_and_shapes": {
+    "style": "Tactile Neo-Brutalism (Friendly)",
+    "rules": [
+      "Cards and Buttons should have a 2px solid dark border (border-stone-900).",
+      "Use offset hard shadows for depth (e.g., shadow-[4px_4px_0px_0px_rgba(28,25,23,1)]).",
+      "Corners should be rounded to soften the brutalism (rounded-2xl for cards, rounded-full or rounded-xl for buttons).",
+      "Hover states should translate slightly (-translate-y-1, -translate-x-1) and increase the offset shadow (shadow-[6px_6px_0px_0px_rgba(28,25,23,1)])."
+    ]
+  },
+  "layout_and_spacing": {
+    "spacing": "Generous padding. Use py-24 or py-32 for sections. gap-8 or gap-12 for grids.",
+    "grids": "Use Bento grid structures (MODE A 'TETRIS' GRID) for the 'Services' and 'Who We Help' sections."
+  },
+  "images": {
+    "logo": {
+      "url": "https://customer-assets.emergentagent.com/job_cf4fc7f2-a73a-4fe6-9ce3-8070ac060fc8/artifacts/f8wsr7qm_Logo-01.jpg",
+      "description": "iAriya AI Logo"
+    },
+    "hero": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/cf4fc7f2-a73a-4fe6-9ce3-8070ac060fc8/images/683255038baa1423dfaa76f08b3920d7ac2389d2fdf580f6fd209ae2a302ddff.png",
+      "description": "3D abstract playful geometric shapes, confetti-like cylinders in magenta, blue, yellow"
+    },
+    "features": {
+      "workflow_automation": {
+        "url": "https://static.prod-images.emergentagent.com/jobs/cf4fc7f2-a73a-4fe6-9ce3-8070ac060fc8/images/1fd72961aa1fa29b45b4d8cc9726e5b8eff5678bd21a074f0923928643d76895.png",
+        "description": "Playful 3D illustration of a smartphone with floating calendar icons and chat bubbles"
+      }
+    },
+    "tradespeople": [
+      {
+        "url": "https://images.unsplash.com/photo-1649769069590-268b0b994462?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MjJ8MHwxfHNlYXJjaHwxfHxmcmllbmRseSUyMHBsdW1iZXIlMjB3b3JraW5nfGVufDB8fHx8MTc3OTIzMDU2M3ww&ixlib=rb-4.1.0&q=85",
+        "description": "Plumber working"
+      },
+      {
+        "url": "https://images.pexels.com/photos/9679179/pexels-photo-9679179.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Electrician working on circuit breaker"
+      },
+      {
+        "url": "https://images.pexels.com/photos/7755226/pexels-photo-7755226.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Hairdresser cutting hair"
+      },
+      {
+        "url": "https://images.pexels.com/photos/30467599/pexels-photo-30467599.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Landscapers working outdoors"
+      }
+    ]
+  },
+  "sections_and_content": [
+    {
+      "id": "header",
+      "type": "navigation",
+      "requirements": "Sticky nav. Logo on left. Links: Services, Who We Help, Case Studies, Pricing. Primary CTA: 'Book a Free Consultation' in bright blue (#1FA9DE). Background should be solid white with a 2px bottom border."
+    },
+    {
+      "id": "hero",
+      "type": "hero",
+      "requirements": "Massive headline using Cabinet Grotesk. Copy should highlight AI for Solo Entrepreneurs. Use the hero_celebration_abstract image as a visual element, potentially masking it into an arch or rounded rectangle shape with a solid dark border. Include primary CTA."
+    },
+    {
+      "id": "services",
+      "type": "grid",
+      "requirements": "Bento grid displaying AI Assistants, Workflow Automation, Voice Agents, CRM Integrations, Lead Capture, Booking & Scheduling. Use lucide-react icons. Cards should be white with 2px borders and offset shadows. One of the cards should use the workflow_automation image."
+    },
+    {
+      "id": "who_we_help",
+      "type": "marquee_or_grid",
+      "requirements": "Visual list of trades (Plumbers, Electricians, Glaziers, Carpenters, Builders, Roofers, Haircare, etc.). Use the provided tradespeople images in rounded cards. Could employ react-fast-marquee for a dynamic 'Editorial Ribbon' of trade names, keeping it playful and lively."
+    },
+    {
+      "id": "how_it_works",
+      "type": "steps",
+      "requirements": "3-4 step process (e.g., 1. Consultation, 2. Build, 3. Deploy, 4. Optimise). Use large typography for numbers. Keep it simple and jargon-free."
+    },
+    {
+      "id": "case_studies",
+      "type": "cards",
+      "requirements": "Cards highlighting ROI (e.g., 'Saved 15 hours a week', '200% increase in bookings'). High contrast text."
+    },
+    {
+      "id": "testimonials",
+      "type": "carousel",
+      "requirements": "Use a playful layout for quotes. Yellow (#FFC10C) background for cards or quote marks to add vibrancy."
+    },
+    {
+      "id": "pricing",
+      "type": "cards",
+      "requirements": "Tiered cards or starter packages. Highlight a 'popular' tier with the Magenta (#D6469B) color."
+    },
+    {
+      "id": "faq",
+      "type": "accordion",
+      "requirements": "Use shadcn accordion. Customise with solid borders and vibrant active states."
+    },
+    {
+      "id": "contact",
+      "type": "form",
+      "requirements": "Contact form with Name, Email, Business Type, Message. Submit button MUST send a real email to eventinfo@iariya.com (mock the backend integration if necessary, but UI must reflect this). Style form inputs with 2px borders and solid focus rings."
+    }
+  ],
+  "components_and_libraries": {
+    "icons": "lucide-react",
+    "animations": "framer-motion for hover states and entrance animations.",
+    "marquee": "react-fast-marquee for trades text ticker.",
+    "interactive": "Floating AI chat widget demo (chat bubble bottom-right). Clicking it should open a small, playful mock chat window showing how an AI assistant handles a booking inquiry."
+  },
+  "testing_rules": {
+    "attributes": "All interactive and key informational elements MUST include a `data-testid` attribute (e.g., data-testid='hero-cta-button', data-testid='contact-form-submit')."
+  },
+  "instructions_to_main_agent": [
+    "You must build this as a Marketing Landing Page using Tailwind CSS and raw HTML/React elements heavily, combining them with highly customised Shadcn components.",
+    "Do NOT use generic Vercel/Stripe sleek aesthetics. The design MUST be 'Neo-Brutalist Light' - tactile, friendly, high-contrast borders, solid colors, and offset shadows. It needs to look like a modern, friendly agency speaking to tradespeople.",
+    "Ensure all copy uses UK English formatting.",
+    "Implement the floating AI chat widget as a fixed element on the bottom right. It should open a mock conversation when clicked.",
+    "The Contact form must functionally prepare to send emails to eventinfo@iariya.com."
+  ]
+}
