@@ -84,7 +84,7 @@ export const ChatWidget = () => {
         <button
           data-testid="chat-widget-toggle"
           onClick={() => setOpen(true)}
-          className="fixed bottom-6 right-6 z-50 group"
+          className="fixed bottom-20 right-6 z-50 group"
           aria-label="Open AI assistant"
         >
           <span className="absolute -top-10 right-0 bg-white border-2 border-ink rounded-full px-3 py-1 text-xs font-bold shadow-brutal whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
@@ -101,7 +101,7 @@ export const ChatWidget = () => {
       {open && (
         <div
           data-testid="chat-widget-panel"
-          className="fixed bottom-6 right-6 z-50 w-[min(380px,calc(100vw-2rem))] h-[min(560px,calc(100vh-3rem))] bg-white border-2 border-ink rounded-3xl shadow-brutal-lg flex flex-col overflow-hidden pop-in"
+          className="fixed bottom-20 right-6 z-50 w-[min(380px,calc(100vw-2rem))] h-[min(560px,calc(100vh-6rem))] bg-white border-2 border-ink rounded-3xl shadow-brutal-lg flex flex-col overflow-hidden pop-in"
         >
           {/* Header */}
           <div className="bg-[var(--pink)] text-white border-b-2 border-ink px-5 py-4 flex items-center justify-between">
