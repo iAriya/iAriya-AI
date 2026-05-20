@@ -63,7 +63,7 @@ export const Hero = () => {
             className="mt-8 flex flex-wrap items-center gap-4"
           >
             <a
-              href="#contact"
+              href="#book"
               data-testid="hero-cta-primary"
               className="btn-ink inline-flex items-center gap-2 bg-[var(--pink)] text-white px-6 py-3.5 text-base"
             >

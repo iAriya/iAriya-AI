@@ -10,6 +10,7 @@ import { CaseStudies } from "./components/CaseStudies";
 import { Testimonials } from "./components/Testimonials";
 import { Pricing } from "./components/Pricing";
 import { Faq } from "./components/Faq";
+import { BookCalendar } from "./components/BookCalendar";
 import { Contact } from "./components/Contact";
 import { Footer } from "./components/Footer";
 import { ChatWidget } from "./components/ChatWidget";
@@ -27,6 +28,7 @@ function App() {
         <Testimonials />
         <Pricing />
         <Faq />
+        <BookCalendar />
         <Contact />
       </main>
       <Footer />

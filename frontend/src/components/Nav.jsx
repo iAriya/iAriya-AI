@@ -9,6 +9,7 @@ const links = [
   { href: "#who-we-help", label: "Who We Help" },
   { href: "#how-it-works", label: "How It Works" },
   { href: "#pricing", label: "Pricing" },
+  { href: "#book", label: "Book" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -58,7 +59,7 @@ export const Nav = () => {
 
         <div className="flex items-center gap-3">
           <a
-            href="#contact"
+            href="#book"
             data-testid="nav-cta-book-consultation"
             className="btn-ink hidden md:inline-flex items-center gap-2 bg-[var(--blue)] text-white px-5 py-2.5"
           >
@@ -92,7 +93,7 @@ export const Nav = () => {
             </a>
           ))}
           <a
-            href="#contact"
+            href="#book"
             onClick={() => setOpen(false)}
             className="btn-ink inline-flex bg-[var(--blue)] text-white px-5 py-2.5"
             data-testid="nav-mobile-cta"

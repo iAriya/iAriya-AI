@@ -127,7 +127,7 @@ export const Pricing = () => {
               </ul>
 
               <a
-                href="#contact"
+                href="#book"
                 data-testid={`${t.testid}-cta`}
                 className={`btn-ink mt-8 inline-flex items-center justify-center px-5 py-3 ${t.cta}`}
               >
