@@ -16,6 +16,7 @@ import { BookCalendar } from "./components/BookCalendar";
 import { Contact } from "./components/Contact";
 import { Footer } from "./components/Footer";
 import { ChatWidget } from "./components/ChatWidget";
+import { ExitIntent } from "./components/ExitIntent";
 import Admin from "./pages/Admin";
 
 const Landing = () => (
@@ -36,6 +37,7 @@ const Landing = () => (
     </main>
     <Footer />
     <ChatWidget />
+    <ExitIntent />
     <Toaster
       position="top-right"
       toastOptions={{

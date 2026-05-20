@@ -110,6 +110,17 @@ class AdminOverview(BaseModel):
     bookings: List[BookingEvent]
 
 
+class ReminderRequest(BaseModel):
+    email: EmailStr
+    source: Optional[str] = "exit_intent"
+
+
+class ReminderResponse(BaseModel):
+    id: str
+    email: EmailStr
+    email_status: str
+
+
 # ---------- Routes ----------
 @api_router.get("/")
 async def root():
@@ -241,6 +252,91 @@ async def submit_booking_event(req: BookingEventCreate):
     await db.booking_events.insert_one(doc)
     logger.info(f"Booking event {evt.event_type} stored as {evt.id}")
     return evt
+
+
+def _build_reminder_html(email: str) -> str:
+    return f"""
+    <table width="100%" cellpadding="0" cellspacing="0" style="font-family: Arial, sans-serif; background:#FAFAF9; padding:24px;">
+      <tr><td>
+        <table width="600" align="center" cellpadding="0" cellspacing="0" style="background:#FFFFFF; border:2px solid #1C1917; border-radius:16px; padding:28px;">
+          <tr><td>
+            <h1 style="margin:0 0 8px 0; color:#D6469B; font-size:26px;">Your iAriya AI launch offer 🎉</h1>
+            <p style="margin:0 0 18px 0; color:#1C1917; font-size:15px; line-height:1.55;">
+              Thanks for stopping by — here's the deal we promised, saved for you:
+            </p>
+            <table cellpadding="10" cellspacing="0" style="width:100%; background:#FFF7E6; border:2px solid #1C1917; border-radius:12px;">
+              <tr><td>
+                <p style="margin:0 0 8px 0; font-weight:bold; color:#1C1917;">🔥 Half-price launch pricing</p>
+                <ul style="margin:0; padding-left:20px; color:#1C1917; font-size:14px; line-height:1.6;">
+                  <li>Basic — £99 setup, £79/month</li>
+                  <li>Standard — £199 setup, £179/month</li>
+                  <li>Premium — £299 setup, £279/month</li>
+                </ul>
+                <p style="margin:14px 0 0 0; font-weight:bold; color:#1C1917;">🎁 First month free</p>
+                <p style="margin:4px 0 0 0; color:#57534E; font-size:14px;">
+                  Try iAriya AI free for the first month while you see how much business your new assistant brings in.
+                </p>
+              </td></tr>
+            </table>
+            <p style="margin:22px 0 0 0; color:#1C1917; font-size:15px;">
+              Ready to chat? Book a free 30-minute consultation:
+            </p>
+            <p style="margin:14px 0 0 0;">
+              <a href="https://calendly.com/iariya-ai" style="display:inline-block; background:#D6469B; color:#FFFFFF; text-decoration:none; font-weight:bold; padding:12px 22px; border:2px solid #1C1917; border-radius:9999px;">
+                Book my slot →
+              </a>
+            </p>
+            <p style="margin-top:28px; font-size:12px; color:#57534E;">
+              Sent to {email} because you asked us to save your offer. Not interested? Just ignore this email — we won't follow up.
+            </p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+    """
+
+
+@api_router.post("/reminder", response_model=ReminderResponse)
+async def request_reminder(req: ReminderRequest):
+    reminder_id = str(uuid.uuid4())
+    record = {
+        "id": reminder_id,
+        "email": req.email,
+        "source": req.source or "exit_intent",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.reminder_requests.insert_one(record)
+
+    email_status = "skipped"
+    if resend.api_key:
+        # 1. Send the launch offer to the visitor
+        try:
+            visitor_params = {
+                "from": SENDER_EMAIL,
+                "to": [req.email],
+                "subject": "Your iAriya AI launch offer — saved for you 🎁",
+                "html": _build_reminder_html(req.email),
+            }
+            result = await asyncio.to_thread(resend.Emails.send, visitor_params)
+            email_status = f"sent:{result.get('id', 'unknown')}"
+        except Exception as e:
+            logger.error(f"Reminder email failed: {e}")
+            email_status = f"error:{str(e)[:120]}"
+
+        # 2. Notify the team
+        try:
+            team_params = {
+                "from": SENDER_EMAIL,
+                "to": [RECIPIENT_EMAIL],
+                "subject": f"New reminder lead: {req.email}",
+                "html": f"<p>A visitor (<a href='mailto:{req.email}'>{req.email}</a>) requested the launch offer reminder via <strong>{req.source}</strong> at {datetime.now(timezone.utc).strftime('%d %b %Y, %H:%M UTC')}.</p>",
+            }
+            await asyncio.to_thread(resend.Emails.send, team_params)
+        except Exception as e:
+            logger.error(f"Reminder team notify failed: {e}")
+
+    logger.info(f"Reminder {reminder_id} for {req.email} — {email_status}")
+    return ReminderResponse(id=reminder_id, email=req.email, email_status=email_status)
 
 
 @api_router.get("/booking-event", response_model=List[BookingEvent])
