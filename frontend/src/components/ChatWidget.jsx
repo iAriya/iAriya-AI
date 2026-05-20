@@ -28,7 +28,7 @@ export const ChatWidget = () => {
     {
       role: "assistant",
       content:
-        "Hi, I'm Ariya 👋 — iAriya AI's friendly assistant. Tell me about your business, or ask me anything about AI for trades. (Yes, I'm AI — try me!)",
+        "Hi, I'm iAriya 👋 — your friendly AI assistant from iAriya AI. Tell me about your business, or ask me anything about AI for trades. (Yes, I'm AI — try me!)",
     },
   ]);
   const [input, setInput] = useState("");
@@ -88,7 +88,7 @@ export const ChatWidget = () => {
           aria-label="Open AI assistant"
         >
           <span className="absolute -top-10 right-0 bg-white border-2 border-ink rounded-full px-3 py-1 text-xs font-bold shadow-brutal whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
-            Chat with Ariya AI
+            Chat with iAriya AI
           </span>
           <span className="block h-16 w-16 rounded-full bg-[var(--pink)] border-2 border-ink shadow-brutal-lg flex items-center justify-center text-white hover:scale-105 transition-transform">
             <MessageCircle size={28} />
@@ -107,11 +107,11 @@ export const ChatWidget = () => {
           <div className="bg-[var(--pink)] text-white border-b-2 border-ink px-5 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-full bg-white border-2 border-ink flex items-center justify-center text-[var(--pink)] font-display font-black">
-                A
+                iA
               </div>
               <div>
                 <p className="font-display text-lg font-extrabold leading-tight">
-                  Ariya
+                  iAriya
                 </p>
                 <p className="text-xs text-white/85 flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-[var(--yellow)] inline-block" />
@@ -155,7 +155,7 @@ export const ChatWidget = () => {
             {busy && (
               <div className="flex justify-start">
                 <div className="px-4 py-2.5 rounded-2xl border-2 border-ink bg-white text-ink text-sm flex items-center gap-2">
-                  <Loader2 size={14} className="animate-spin" /> Ariya is
+                  <Loader2 size={14} className="animate-spin" /> iAriya is
                   thinking…
                 </div>
               </div>

@@ -3,7 +3,7 @@ import { Quote } from "lucide-react";
 
 const quotes = [
   {
-    text: "Honestly thought AI was for big companies. Ariya set up a little assistant that handles my evening enquiries. Booked three boilers last weekend without lifting a finger.",
+    text: "Honestly thought AI was for big companies. iAriya set up a little assistant that handles my evening enquiries. Booked three boilers last weekend without lifting a finger.",
     name: "Dean H.",
     role: "Gas Engineer, Surrey",
     bg: "bg-[var(--yellow)] text-ink",
