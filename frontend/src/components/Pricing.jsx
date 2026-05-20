@@ -1,5 +1,98 @@
-import React from "react";
-import { Check, Star, Flame } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Check, Star, Flame, Gift, Clock } from "lucide-react";
+
+// Launch promo ends 30 days from first render — change this to a fixed date
+// (e.g. new Date("2026-06-30T23:59:59Z")) once the actual end date is known.
+const LAUNCH_END_KEY = "iariya_promo_end";
+const getEndDate = () => {
+  try {
+    const stored = localStorage.getItem(LAUNCH_END_KEY);
+    if (stored) {
+      const d = new Date(stored);
+      if (!isNaN(d.getTime())) return d;
+    }
+  } catch {
+    /* noop */
+  }
+  const d = new Date();
+  d.setDate(d.getDate() + 30);
+  try {
+    localStorage.setItem(LAUNCH_END_KEY, d.toISOString());
+  } catch {
+    /* noop */
+  }
+  return d;
+};
+
+const CountdownTile = ({ value, label, testid }) => (
+  <div
+    data-testid={testid}
+    className="bg-white text-ink border-2 border-ink rounded-2xl px-4 py-3 min-w-[80px] sm:min-w-[96px] shadow-brutal text-center"
+  >
+    <p className="font-display text-3xl sm:text-4xl font-black leading-none tabular-nums">
+      {String(value).padStart(2, "0")}
+    </p>
+    <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-stone-600">
+      {label}
+    </p>
+  </div>
+);
+
+const Countdown = () => {
+  const [endDate] = useState(getEndDate);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const diff = Math.max(0, endDate.getTime() - now.getTime());
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const minutes = Math.floor((diff % 3600000) / 60000);
+  const seconds = Math.floor((diff % 60000) / 1000);
+  const ended = diff <= 0;
+
+  return (
+    <div
+      data-testid="pricing-countdown"
+      className="mt-10 flex flex-col items-center gap-4"
+    >
+      <p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.25em] text-stone-700">
+        <Clock size={14} />{" "}
+        {ended ? "Launch window closed" : "Launch pricing ends in"}
+      </p>
+      {!ended && (
+        <div className="flex items-center gap-2 sm:gap-3">
+          <CountdownTile value={days} label="Days" testid="countdown-days" />
+          <span className="font-display text-3xl font-black text-stone-700">
+            :
+          </span>
+          <CountdownTile value={hours} label="Hours" testid="countdown-hours" />
+          <span className="font-display text-3xl font-black text-stone-700">
+            :
+          </span>
+          <CountdownTile
+            value={minutes}
+            label="Min"
+            testid="countdown-minutes"
+          />
+          <span className="font-display text-3xl font-black text-stone-700 hidden sm:inline">
+            :
+          </span>
+          <div className="hidden sm:block">
+            <CountdownTile
+              value={seconds}
+              label="Sec"
+              testid="countdown-seconds"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const tiers = [
   {
@@ -116,6 +209,28 @@ export const Pricing = () => {
             subscription by <strong>50%</strong>. Lock in the launch rate today
             and keep it for the lifetime of your plan.
           </p>
+
+          {/* First-month-free banner */}
+          <div
+            data-testid="pricing-first-month-free"
+            className="mt-8 mx-auto max-w-3xl bg-[var(--pink)] text-white border-2 border-ink rounded-3xl shadow-brutal-lg px-6 py-5 flex items-start gap-4 text-left"
+          >
+            <div className="h-12 w-12 shrink-0 rounded-xl border-2 border-ink bg-[var(--yellow)] text-ink flex items-center justify-center">
+              <Gift size={22} />
+            </div>
+            <div className="flex-1">
+              <p className="font-display text-xl sm:text-2xl font-black tracking-tight">
+                First month <span className="text-[var(--yellow)]">free</span>.
+              </p>
+              <p className="mt-1 text-white/95 leading-relaxed">
+                First month free while you appraise how much business your new
+                AI Assistant is generating for you…
+              </p>
+            </div>
+          </div>
+
+          {/* Countdown */}
+          <Countdown />
         </div>
 
         <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -170,6 +285,17 @@ export const Pricing = () => {
                     was={t.monthly.was}
                     lightText={lightText}
                   />
+
+                  <div
+                    data-testid={`${t.testid}-first-month-free`}
+                    className={`mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 border-2 border-ink rounded-full text-[11px] font-black uppercase tracking-wider ${
+                      lightText
+                        ? "bg-[var(--yellow)] text-ink"
+                        : "bg-[var(--yellow)] text-ink"
+                    }`}
+                  >
+                    <Gift size={12} /> 1st month free
+                  </div>
                 </div>
 
                 <ul className="mt-6 space-y-3 flex-1">
