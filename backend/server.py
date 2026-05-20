@@ -66,6 +66,23 @@ class ChatResponse(BaseModel):
     reply: str
 
 
+class BookingEvent(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    event_type: str
+    payload: dict = Field(default_factory=dict)
+    referrer: Optional[str] = None
+    user_agent: Optional[str] = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class BookingEventCreate(BaseModel):
+    event_type: str = Field(min_length=1, max_length=80)
+    payload: dict = Field(default_factory=dict)
+    referrer: Optional[str] = None
+    user_agent: Optional[str] = None
+
+
 # ---------- Routes ----------
 @api_router.get("/")
 async def root():
@@ -185,6 +202,28 @@ async def chat(req: ChatRequest):
     )
 
     return ChatResponse(session_id=req.session_id, reply=reply_text)
+
+
+@api_router.post("/booking-event", response_model=BookingEvent)
+async def submit_booking_event(req: BookingEventCreate):
+    evt = BookingEvent(**req.model_dump())
+    doc = evt.model_dump()
+    doc["timestamp"] = doc["timestamp"].isoformat()
+    await db.booking_events.insert_one(doc)
+    logger.info(f"Booking event {evt.event_type} stored as {evt.id}")
+    return evt
+
+
+@api_router.get("/booking-event", response_model=List[BookingEvent])
+async def list_booking_events():
+    rows = await db.booking_events.find({}, {"_id": 0}).sort("timestamp", -1).to_list(200)
+    for r in rows:
+        if isinstance(r.get("timestamp"), str):
+            try:
+                r["timestamp"] = datetime.fromisoformat(r["timestamp"])
+            except Exception:
+                r["timestamp"] = datetime.now(timezone.utc)
+    return rows
 
 
 app.include_router(api_router)
