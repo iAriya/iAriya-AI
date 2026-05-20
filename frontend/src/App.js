@@ -3,6 +3,7 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "sonner";
 import { Nav } from "./components/Nav";
+import { PromoBar } from "./components/PromoBar";
 import { Hero } from "./components/Hero";
 import { Services } from "./components/Services";
 import { WhoWeHelp } from "./components/WhoWeHelp";
@@ -19,6 +20,7 @@ import Admin from "./pages/Admin";
 
 const Landing = () => (
   <div className="App" data-testid="app-root">
+    <PromoBar />
     <Nav />
     <main>
       <Hero />

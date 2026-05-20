@@ -26,7 +26,8 @@ export const Nav = () => {
   return (
     <header
       data-testid="site-header"
-      className={`sticky top-0 z-40 bg-[var(--paper)] border-b-2 border-ink transition-shadow ${
+      style={{ top: "var(--promo-bar-h, 0px)" }}
+      className={`sticky z-40 bg-[var(--paper)] border-b-2 border-ink transition-[top,box-shadow] duration-300 ${
         scrolled ? "shadow-[0_4px_0_0_#1c1917]" : ""
       }`}
     >
