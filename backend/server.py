@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, Header, Depends
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -30,6 +30,17 @@ RECIPIENT_EMAIL = os.environ.get('RECIPIENT_EMAIL', 'eventinfo@iariya.com')
 
 # LLM
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
+
+# Admin
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', '')
+
+
+def verify_admin(x_admin_token: Optional[str] = Header(default=None)):
+    if not ADMIN_PASSWORD:
+        raise HTTPException(status_code=503, detail="Admin not configured")
+    if not x_admin_token or x_admin_token != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Invalid admin token")
+    return True
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
@@ -81,6 +92,22 @@ class BookingEventCreate(BaseModel):
     payload: dict = Field(default_factory=dict)
     referrer: Optional[str] = None
     user_agent: Optional[str] = None
+
+
+class AdminLoginRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+
+
+class AdminLoginResponse(BaseModel):
+    token: str
+
+
+class AdminOverview(BaseModel):
+    contact_count: int
+    booking_count: int
+    chat_session_count: int
+    contacts: List[ContactSubmission]
+    bookings: List[BookingEvent]
 
 
 # ---------- Routes ----------
@@ -146,7 +173,7 @@ async def submit_contact(payload: ContactCreate):
 
 
 @api_router.get("/contact", response_model=List[ContactSubmission])
-async def list_contacts():
+async def list_contacts(_: bool = Depends(verify_admin)):
     rows = await db.contact_submissions.find({}, {"_id": 0}).sort("timestamp", -1).to_list(200)
     for r in rows:
         if isinstance(r.get('timestamp'), str):
@@ -215,7 +242,7 @@ async def submit_booking_event(req: BookingEventCreate):
 
 
 @api_router.get("/booking-event", response_model=List[BookingEvent])
-async def list_booking_events():
+async def list_booking_events(_: bool = Depends(verify_admin)):
     rows = await db.booking_events.find({}, {"_id": 0}).sort("timestamp", -1).to_list(200)
     for r in rows:
         if isinstance(r.get("timestamp"), str):
@@ -224,6 +251,41 @@ async def list_booking_events():
             except Exception:
                 r["timestamp"] = datetime.now(timezone.utc)
     return rows
+
+
+@api_router.post("/admin/login", response_model=AdminLoginResponse)
+async def admin_login(req: AdminLoginRequest):
+    if not ADMIN_PASSWORD:
+        raise HTTPException(status_code=503, detail="Admin not configured")
+    if req.password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Wrong password")
+    return AdminLoginResponse(token=ADMIN_PASSWORD)
+
+
+def _parse_rows(rows):
+    for r in rows:
+        if isinstance(r.get("timestamp"), str):
+            try:
+                r["timestamp"] = datetime.fromisoformat(r["timestamp"])
+            except Exception:
+                r["timestamp"] = datetime.now(timezone.utc)
+    return rows
+
+
+@api_router.get("/admin/overview", response_model=AdminOverview)
+async def admin_overview(_: bool = Depends(verify_admin)):
+    contact_count = await db.contact_submissions.count_documents({})
+    booking_count = await db.booking_events.count_documents({})
+    chat_session_count = await db.chat_sessions.count_documents({})
+    contacts = await db.contact_submissions.find({}, {"_id": 0}).sort("timestamp", -1).to_list(50)
+    bookings = await db.booking_events.find({}, {"_id": 0}).sort("timestamp", -1).to_list(50)
+    return AdminOverview(
+        contact_count=contact_count,
+        booking_count=booking_count,
+        chat_session_count=chat_session_count,
+        contacts=_parse_rows(contacts),
+        bookings=_parse_rows(bookings),
+    )
 
 
 app.include_router(api_router)
